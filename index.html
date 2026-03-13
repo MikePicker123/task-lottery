@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Žrebovanie</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #fff;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 48px 40px;
+      width: min(480px, 90vw);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.4);
+      text-align: center;
+    }
+
+    .logo {
+      font-size: 2.8rem;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+      color: #e0e0ff;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.45);
+      margin-bottom: 36px;
+    }
+
+    label {
+      display: block;
+      text-align: left;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(255,255,255,0.55);
+      margin-bottom: 8px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 20px;
+    }
+
+    input[type="text"]::placeholder { color: rgba(255,255,255,0.3); }
+    input[type="text"]:focus {
+      border-color: #7c6af7;
+      background: rgba(124,106,247,0.12);
+    }
+
+    button {
+      width: 100%;
+      padding: 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #7c6af7, #5e43f3);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      box-shadow: 0 6px 20px rgba(124,106,247,0.45);
+    }
+
+    button:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(124,106,247,0.55); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Result */
+    .result {
+      margin-top: 32px;
+      padding: 24px;
+      border-radius: 16px;
+      background: rgba(124,106,247,0.12);
+      border: 1.5px solid rgba(124,106,247,0.35);
+      display: none;
+      animation: fadeUp 0.4s ease;
+    }
+
+    .result.visible { display: block; }
+
+    .result .task-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(255,255,255,0.45);
+      margin-bottom: 6px;
+    }
+
+    .result .task-name {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #c8c0ff;
+      margin-bottom: 18px;
+      word-break: break-word;
+    }
+
+    .result .arrow {
+      font-size: 1.4rem;
+      margin-bottom: 10px;
+      display: block;
+      animation: bounce 0.6s 0.2s ease both;
+    }
+
+    /* ── Photo slot ── */
+    .photo-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .photo-frame {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 3px solid rgba(124,106,247,0.5);
+      background: rgba(255,255,255,0.05);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .photo-frame.spinning {
+      border-color: #7c6af7;
+      animation: pulse-ring 0.4s ease-in-out infinite;
+    }
+
+    .photo-frame.winner-glow {
+      border-color: #f7d76a;
+      box-shadow: 0 0 0 6px rgba(247,215,106,0.25), 0 0 40px rgba(247,215,106,0.4);
+      animation: none;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .slot-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #a89cff;
+      min-height: 1.5em;
+      letter-spacing: 0.5px;
+      transition: color 0.2s;
+    }
+
+    .slot-name.winner-name-final {
+      font-size: 1.6rem;
+      color: #f7d76a;
+      text-shadow: 0 0 20px rgba(247,215,106,0.6);
+      animation: pop 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+
+    /* History */
+    .history {
+      margin-top: 28px;
+      text-align: left;
+    }
+
+    .history h2 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 12px;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .history-list::-webkit-scrollbar { width: 4px; }
+    .history-list::-webkit-scrollbar-track { background: transparent; }
+    .history-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      animation: fadeUp 0.3s ease;
+    }
+
+    .hi-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: rgba(255,255,255,0.1);
+      border: 1.5px solid rgba(124,106,247,0.4);
+    }
+
+    .history-item .hi-task { color: rgba(255,255,255,0.65); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-item .hi-sep { color: rgba(255,255,255,0.25); flex-shrink: 0; }
+    .history-item .hi-person { font-weight: 700; color: #b8adff; white-space: nowrap; flex-shrink: 0; }
+
+    .clear-btn {
+      margin-top: 10px;
+      width: auto;
+      padding: 6px 14px;
+      font-size: 0.75rem;
+      background: rgba(255,255,255,0.07);
+      box-shadow: none;
+      color: rgba(255,255,255,0.45);
+      font-weight: 600;
+      border-radius: 8px;
+    }
+    .clear-btn:hover { background: rgba(255,255,255,0.12); box-shadow: none; }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: rgba(255,255,255,0.08);
+      margin: 28px 0 0;
+    }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pop {
+      from { opacity: 0; transform: scale(0.4); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes pulse-ring {
+      0%   { box-shadow: 0 0 0 0   rgba(124,106,247,0.7); }
+      70%  { box-shadow: 0 0 0 10px rgba(124,106,247,0); }
+      100% { box-shadow: 0 0 0 0   rgba(124,106,247,0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">🎲</div>
+    <h1>Task Žrebovanie</h1>
+    <p class="subtitle">Lukas &bull; Patrik &bull; Andrej &bull; Tomas</p>
+
+    <label for="taskInput">Názov tasku</label>
+    <input type="text" id="taskInput" placeholder="Čo je potrebné spraviť?" maxlength="120" />
+
+    <button id="drawBtn" onclick="draw()">Žrebovať</button>
+
+    <div class="result" id="result">
+      <div class="task-label">Task</div>
+      <div class="task-name" id="resultTask"></div>
+
+      <div class="photo-slot">
+        <div class="photo-frame" id="photoFrame">
+          <img id="slotPhoto" src="" alt="" />
+        </div>
+        <div class="slot-name" id="slotName"></div>
+      </div>
+    </div>
+
+    <div id="historySection" class="history" style="display:none">
+      <div class="divider"></div>
+      <div style="margin-top:28px">
+        <h2>História žrebovania</h2>
+        <ul class="history-list" id="historyList"></ul>
+        <button class="clear-btn" onclick="clearHistory()">Vymazať históriu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PEOPLE = [
+      { name: 'Lukas',  img: 'images/lukas.png'  },
+      { name: 'Patrik', img: 'images/patrik.png' },
+      { name: 'Andrej', img: 'images/andrej.png' },
+      { name: 'Tomas',  img: 'images/tomas.png'  },
+    ];
+
+    // Preload images
+    PEOPLE.forEach(p => { const i = new Image(); i.src = p.img; });
+
+    let history = JSON.parse(localStorage.getItem('taskLotteryHistory') || '[]');
+    renderHistory();
+
+    function draw() {
+      const taskInput = document.getElementById('taskInput');
+      const task = taskInput.value.trim();
+      if (!task) {
+        taskInput.focus();
+        taskInput.style.borderColor = '#f77c7c';
+        setTimeout(() => taskInput.style.borderColor = '', 600);
+        return;
+      }
+
+      const btn        = document.getElementById('drawBtn');
+      const resultEl   = document.getElementById('result');
+      const photoFrame = document.getElementById('photoFrame');
+      const slotPhoto  = document.getElementById('slotPhoto');
+      const slotName   = document.getElementById('slotName');
+
+      btn.disabled = true;
+
+      // Pick winner upfront
+      const winner = PEOPLE[Math.floor(Math.random() * PEOPLE.length)];
+
+      // Show result card
+      document.getElementById('resultTask').textContent = task;
+      resultEl.classList.add('visible');
+      photoFrame.classList.remove('winner-glow');
+      photoFrame.classList.add('spinning');
+      slotName.classList.remove('winner-name-final');
+
+      // Build frame schedule: starts fast ~60ms, slows down exponentially
+      const schedule = [];
+      let t = 0, interval = 60;
+      while (t < 1800) {
+        schedule.push(t);
+        t += Math.round(interval);
+        interval = Math.min(interval * 1.13, 350);
+      }
+      schedule.push(t); // final stop frame
+
+      let frameIdx = 0;
+
+      function showFrame() {
+        const isLast = frameIdx === schedule.length - 1;
+        if (isLast) {
+          // Show winner
+          slotPhoto.src = winner.img;
+          slotPhoto.alt = winner.name;
+          slotName.textContent = winner.name;
+          photoFrame.classList.remove('spinning');
+          photoFrame.classList.add('winner-glow');
+          slotName.classList.add('winner-name-final');
+
+          history.unshift({ task, winner: winner.name, img: winner.img, ts: Date.now() });
+          if (history.length > 50) history = history.slice(0, 50);
+          localStorage.setItem('taskLotteryHistory', JSON.stringify(history));
+          renderHistory();
+          btn.disabled = false;
+        } else {
+          let idx;
+          do { idx = Math.floor(Math.random() * PEOPLE.length); }
+          while (PEOPLE[idx].name === slotName.textContent && PEOPLE.length > 1);
+          slotPhoto.src = PEOPLE[idx].img;
+          slotPhoto.alt = PEOPLE[idx].name;
+          slotName.textContent = PEOPLE[idx].name;
+          frameIdx++;
+          setTimeout(showFrame, schedule[frameIdx] - schedule[frameIdx - 1]);
+        }
+      }
+
+      showFrame();
+    }
+
+    function renderHistory() {
+      const section = document.getElementById('historySection');
+      const list    = document.getElementById('historyList');
+      if (!history.length) { section.style.display = 'none'; return; }
+      section.style.display = 'block';
+      list.innerHTML = history.map(h =>
+        `<li class="history-item">
+          <img class="hi-avatar" src="${esc(h.img || '')}" alt="${esc(h.winner)}" onerror="this.style.display='none'">
+          <span class="hi-task" title="${esc(h.task)}">${esc(h.task)}</span>
+          <span class="hi-sep">→</span>
+          <span class="hi-person">${esc(h.winner)}</span>
+        </li>`
+      ).join('');
+    }
+
+    function clearHistory() {
+      history = [];
+      localStorage.removeItem('taskLotteryHistory');
+      renderHistory();
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    document.getElementById('taskInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') draw();
+    });
+  </script>
+</body>
+</html>
