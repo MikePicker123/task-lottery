@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: task-lottery
+  labels:
+    app: task-lottery
+spec:
+  type: LoadBalancer
+  selector:
+    app: task-lottery
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 80

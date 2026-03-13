@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-lottery
+  labels:
+    app: task-lottery
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: task-lottery
+  template:
+    metadata:
+      labels:
+        app: task-lottery
+    spec:
+      containers:
+        - name: task-lottery
+          image: ghcr.io/mikepicker123/task-lottery:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "32Mi"
+            limits:
+              cpu: "200m"
+              memory: "64Mi"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 10
+      imagePullSecrets:
+        - name: ghcr-secret   # viz README – potřeba jen pokud je image private
