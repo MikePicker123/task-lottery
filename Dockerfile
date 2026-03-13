@@ -6,6 +6,7 @@ RUN rm -rf /usr/share/nginx/html/*
 
 # Copy our app
 COPY index.html /usr/share/nginx/html/index.html
+COPY images/ /usr/share/nginx/html/images/
 
 # Lightweight custom nginx config (single-page, gzip)
 COPY nginx.conf /etc/nginx/conf.d/default.conf

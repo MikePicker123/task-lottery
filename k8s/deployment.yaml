@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: task-lottery
-          image: ghcr.io/mikepicker123/task-lottery:latest
+          image: ghcr.io/mikepicker123/task-lottery:v2
           imagePullPolicy: Always
           ports:
             - containerPort: 80
